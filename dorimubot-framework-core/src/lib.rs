@@ -7,6 +7,8 @@ mod event_handler;
 mod event_registry;
 pub mod events;
 mod registering;
+#[cfg(feature = "websocket")]
+pub mod websocket;
 
 pub use app::{QQApiClient, QQBot};
 pub use config::{CredentialConfig, ListeningConfig, QQBotConfig};

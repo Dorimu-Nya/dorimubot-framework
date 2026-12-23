@@ -8,6 +8,7 @@ description = "基于 qqbot-rust-sdk 开发的QQ机器人开发框架"
 exclude = ["tests/facade-only/**"]
 
 [features]
+websocket = ["dorimubot-framework-core/websocket"]
 default = ["axum-webhook", "commands", "commands-macros"]
 axum-webhook = ["dep:dorimubot-axum"]
 commands = ["dep:dorimubot-commands"]

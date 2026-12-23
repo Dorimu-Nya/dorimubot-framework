@@ -6,7 +6,14 @@ license.workspace = true
 repository.workspace = true
 description = "基于 qqbot-rust-sdk 开发的QQ机器人开发框架"
 
+[features]
+websocket = ["dep:futures-util", "dep:reqwest", "dep:serde_json", "dep:tokio-tungstenite"]
+
 [dependencies]
+futures-util = { version = "0.3", optional = true }
+reqwest = { version = "0.12", features = ["json"], optional = true }
+serde_json = { workspace = true, optional = true }
+tokio-tungstenite = { version = "0.24", features = ["native-tls"], optional = true }
 qqbot-rust-sdk = { workspace = true, features = ["events", "openapi", "signature"] }
 serde.workspace = true
 tokio.workspace = true

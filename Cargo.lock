@@ -291,7 +291,7 @@ dependencies = [
 
 [[package]]
 name = "dorimubot-axum"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "axum",
  "dorimubot-framework-core",
@@ -302,7 +302,7 @@ dependencies = [
 
 [[package]]
 name = "dorimubot-commands"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "dorimubot-commands-macros",
  "dorimubot-framework-core",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "dorimubot-framework"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "dorimubot-axum",
  "dorimubot-commands",
@@ -338,7 +338,7 @@ dependencies = [
 
 [[package]]
 name = "dorimubot-framework-core"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "futures-util",
  "qqbot-rust-sdk",

@@ -73,6 +73,7 @@ impl QQBot {
         }
     }
 
+    #[allow(deprecated)]
     async fn dispatch_group(&self, event: &GroupEvent) {
         match event {
             GroupEvent::GroupAtMessageCreate(payload) => {
@@ -95,6 +96,34 @@ impl QQBot {
             }
             GroupEvent::GroupMsgReject(payload) => {
                 self.dispatch::<events::group::GroupMsgReject>(payload)
+                    .await
+            }
+            GroupEvent::GroupBotProactiveMsgChange(payload) => {
+                self.dispatch::<events::group::GroupBotProactiveMsgChange>(payload)
+                    .await
+            }
+            GroupEvent::GroupBotRecvScopeChange(payload) => {
+                self.dispatch::<events::group::GroupBotRecvScopeChange>(payload)
+                    .await
+            }
+            GroupEvent::GroupMemberRoleChange(payload) => {
+                self.dispatch::<events::group::GroupMemberRoleChange>(payload)
+                    .await
+            }
+            GroupEvent::GroupBotPermissionChange(payload) => {
+                self.dispatch::<events::group::GroupBotPermissionChange>(payload)
+                    .await
+            }
+            GroupEvent::GroupJoinRequest(payload) => {
+                self.dispatch::<events::group::GroupJoinRequest>(payload)
+                    .await
+            }
+            GroupEvent::GroupMemberAdd(payload) => {
+                self.dispatch::<events::group::GroupMemberAdd>(payload)
+                    .await
+            }
+            GroupEvent::GroupMemberRemove(payload) => {
+                self.dispatch::<events::group::GroupMemberRemove>(payload)
                     .await
             }
             GroupEvent::SubscribeMessageStatus => {

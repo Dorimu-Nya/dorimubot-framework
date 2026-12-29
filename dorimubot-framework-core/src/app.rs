@@ -1,6 +1,5 @@
 use super::event_registry::EventHandlerRegistry;
 use qqbot_rust_sdk::openapi::api::QQApiClient as SdkQQApiClient;
-use qqbot_rust_sdk::openapi::create_api_client::create_qq_api_client;
 use std::error::Error;
 use std::sync::Arc;
 use tokio::sync::OnceCell;
@@ -44,10 +43,14 @@ impl QQBot {
         let client = self
             .api_client
             .get_or_try_init(|| async move {
-                create_qq_api_client(app_id, secret)
-                    .await
-                    .map(Arc::new)
-                    .map_err(|error| -> Box<dyn Error + Send + Sync> { Box::new(error) })
+                let http_client = reqwest::Client::builder()
+                    .build()
+                    .map_err(|error| -> Box<dyn Error + Send + Sync> { Box::new(error) })?;
+                Ok::<_, Box<dyn Error + Send + Sync>>(Arc::new(QQApiClient::new(
+                    http_client,
+                    app_id,
+                    secret,
+                )))
             })
             .await?;
         Ok(Arc::clone(client))

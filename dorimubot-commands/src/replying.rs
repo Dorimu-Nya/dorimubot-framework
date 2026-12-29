@@ -60,6 +60,10 @@ impl ReplyingMessage {
             embed: None,
             message_reference: None,
             event_id: None,
+            is_wakeup: None,
+            card: None,
+            input_notify: None,
+            suggest_prompt: None,
         };
         match self {
             Self::Text(text) => SendMessageRequest {

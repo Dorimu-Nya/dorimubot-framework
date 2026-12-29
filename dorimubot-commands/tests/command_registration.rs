@@ -13,6 +13,7 @@ fn command_message(content: &str) -> C2cMessage {
             user: User {
                 id: None,
                 username: "test-user".to_string(),
+                avatar: None,
                 bot: false,
                 union_openid: None,
                 union_user_account: None,
@@ -26,6 +27,7 @@ fn command_message(content: &str) -> C2cMessage {
         attachments: None,
         ark_data: None,
         msg_elements: None,
+        nudge: None,
     }
 }
 

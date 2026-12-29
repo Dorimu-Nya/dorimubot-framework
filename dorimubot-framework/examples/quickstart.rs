@@ -150,6 +150,7 @@ fn markdown() -> ReplyingMessage {
         ),
         custom_template_id: None,
         params: None,
+        force_verify_image_resource: None,
         keyboard: Some(Keyboard {
             content: KeyboardContent {
                 rows: vec![

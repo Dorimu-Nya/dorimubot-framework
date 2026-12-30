@@ -1078,9 +1078,9 @@ dependencies = [
 
 [[package]]
 name = "qqbot-rust-sdk"
-version = "0.0.12"
+version = "0.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0ae16e86a0750f8a0c5f6815d8c999271726d44072ee6db54f78cdba5f2320c"
+checksum = "213c3fa3cdc319314393c61a10809f4bbc367989c0154099db76813447293f09"
 dependencies = [
  "ed25519-dalek",
  "hex",

@@ -23,7 +23,7 @@ dorimubot-commands-macros = { version = "0.0.5", path = "dorimubot-commands-macr
 dorimubot-framework-core = { version = "0.0.10", path = "dorimubot-framework-core" }
 dorimubot-tungstenite = { version = "0.0.1", path = "dorimubot-tungstenite" }
 inventory = "0.3.24"
-qqbot-rust-sdk = { version = "0.0.12" }
+qqbot-rust-sdk = { version = "0.0.13" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "rt"] }

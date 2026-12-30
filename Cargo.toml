@@ -17,10 +17,10 @@ edition = "2021"
 
 [workspace.dependencies]
 base64 = "0.22"
-dorimubot-axum = { version = "0.0.9", path = "dorimubot-axum" }
-dorimubot-commands = { version = "0.0.9", path = "dorimubot-commands" }
+dorimubot-axum = { version = "0.0.10", path = "dorimubot-axum" }
+dorimubot-commands = { version = "0.0.10", path = "dorimubot-commands" }
 dorimubot-commands-macros = { version = "0.0.5", path = "dorimubot-commands-macros" }
-dorimubot-framework-core = { version = "0.0.9", path = "dorimubot-framework-core" }
+dorimubot-framework-core = { version = "0.0.10", path = "dorimubot-framework-core" }
 dorimubot-tungstenite = { version = "0.0.1", path = "dorimubot-tungstenite" }
 inventory = "0.3.24"
 qqbot-rust-sdk = { version = "0.0.12" }

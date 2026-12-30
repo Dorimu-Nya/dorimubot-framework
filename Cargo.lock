@@ -332,6 +332,7 @@ dependencies = [
  "dorimubot-commands",
  "dorimubot-commands-macros",
  "dorimubot-framework-core",
+ "dorimubot-tungstenite",
  "qqbot-rust-sdk",
  "tokio",
 ]
@@ -340,13 +341,11 @@ dependencies = [
 name = "dorimubot-framework-core"
 version = "0.0.9"
 dependencies = [
- "futures-util",
  "qqbot-rust-sdk",
  "reqwest",
  "serde",
  "serde_json",
  "tokio",
- "tokio-tungstenite",
  "tracing",
  "trybuild",
 ]
@@ -356,6 +355,20 @@ name = "dorimubot-framework-facade-only-test"
 version = "0.0.0"
 dependencies = [
  "dorimubot-framework",
+]
+
+[[package]]
+name = "dorimubot-tungstenite"
+version = "0.0.1"
+dependencies = [
+ "dorimubot-framework-core",
+ "futures-util",
+ "reqwest",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

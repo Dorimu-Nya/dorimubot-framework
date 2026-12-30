@@ -8,15 +8,16 @@ description = "基于 qqbot-rust-sdk 开发的QQ机器人开发框架"
 exclude = ["tests/facade-only/**"]
 
 [features]
-websocket = ["dorimubot-framework-core/websocket"]
 default = ["axum-webhook", "commands", "commands-macros"]
 axum-webhook = ["dep:dorimubot-axum"]
+tungstenite-websocket = ["dep:dorimubot-tungstenite"]
 commands = ["dep:dorimubot-commands"]
 commands-macros = ["dep:dorimubot-commands-macros"]
 
 [dependencies]
 dorimubot-framework-core.workspace = true
 dorimubot-axum = { workspace = true, optional = true }
+dorimubot-tungstenite = { workspace = true, optional = true }
 dorimubot-commands = { workspace = true, optional = true }
 dorimubot-commands-macros = { workspace = true, optional = true }
 

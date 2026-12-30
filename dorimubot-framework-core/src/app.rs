@@ -4,7 +4,7 @@ use std::error::Error;
 use std::sync::Arc;
 use tokio::sync::OnceCell;
 
-use crate::config::{CredentialConfig, ListeningConfig, QQBotConfig};
+use crate::config::{CredentialConfig, QQBotConfig};
 
 pub type QQApiClient = SdkQQApiClient;
 
@@ -12,8 +12,6 @@ pub type QQApiClient = SdkQQApiClient;
 pub struct QQBot {
     /// 票据配置
     pub(crate) credential: CredentialConfig,
-    /// Webhook 监听配置。
-    listening: ListeningConfig,
     /// 按需初始化的 API 客户端。
     api_client: Arc<OnceCell<Arc<QQApiClient>>>,
     /// 当前应用实例注册的事件处理器。
@@ -25,15 +23,14 @@ impl QQBot {
     pub fn new(config: QQBotConfig) -> Self {
         Self {
             credential: config.credential.clone(),
-            listening: config.listening.clone(),
             api_client: Arc::new(OnceCell::new()),
             event_handlers: EventHandlerRegistry::new(),
         }
     }
 
-    /// 获取 Webhook 监听配置。
-    pub fn listening_config(&self) -> &ListeningConfig {
-        &self.listening
+    /// 获取票据配置。
+    pub fn credential(&self) -> &CredentialConfig {
+        &self.credential
     }
 
     /// 获取 API 客户端，首次调用时获取 token 并完成初始化。

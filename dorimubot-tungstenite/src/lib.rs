@@ -1,6 +1,8 @@
-use crate::{CredentialConfig, QQBot};
+use dorimubot_framework_core::qqbot_rust_sdk::events::payload::payload::{
+    DispatchPayload, WebhookPayload,
+};
+use dorimubot_framework_core::{CredentialConfig, DispatchHandleFn, ServeAdapter, SubscribingConfig};
 use futures_util::{SinkExt, StreamExt};
-use qqbot_rust_sdk::events::payload::payload::{DispatchPayload, WebhookPayload};
 use serde_json::{json, Value};
 use std::time::Duration;
 use tokio::{
@@ -12,6 +14,79 @@ use tracing::{info, warn};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const LIMIT: Duration = Duration::from_secs(15);
+
+/// 基于 Tungstenite 的 WebSocket 网关服务适配器。
+#[derive(Clone, Default)]
+pub struct TungsteniteWebSocketAdapter {
+    credential: CredentialConfig,
+    subscribing: SubscribingConfig,
+}
+
+impl TungsteniteWebSocketAdapter {
+    /// 使用指定的应用凭据和事件订阅配置创建 WebSocket 适配器。
+    pub fn new(credential: CredentialConfig, subscribing: SubscribingConfig) -> Self {
+        Self {
+            credential,
+            subscribing,
+        }
+    }
+
+    /// 设置 QQ 应用凭据。
+    pub fn credential(mut self, credential: CredentialConfig) -> Self {
+        self.credential = credential;
+        self
+    }
+
+    /// 设置事件订阅配置。
+    pub fn subscribing(mut self, subscribing: SubscribingConfig) -> Self {
+        self.subscribing = subscribing;
+        self
+    }
+}
+
+impl ServeAdapter for TungsteniteWebSocketAdapter {
+    /// 使用应用凭据连接 QQ 生产网关，按订阅配置计算 `intents` 位掩码。
+    /// 断线时自动重试。取消此 future 即停止接收和分发事件。
+    async fn serve(self, dispatch_fn: DispatchHandleFn) -> std::io::Result<()> {
+        let _ = tracing_subscriber::fmt::try_init();
+
+        let credential = self.credential;
+        let intents = self.subscribing.intents();
+        if credential.app_id.trim().is_empty() || credential.secret.trim().is_empty() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "缺少 QQ 应用凭据",
+            ));
+        }
+        let mut cached = None;
+        let client = reqwest::Client::new();
+        let (tx, mut rx) = mpsc::channel::<DispatchPayload>(128);
+        let worker = async move {
+            while let Some(event) = rx.recv().await {
+                dispatch_fn(WebhookPayload::Dispatch(event)).await;
+            }
+        };
+        tokio::pin!(worker);
+        let mut session = Session::default();
+        let mut delay = 1u64;
+        loop {
+            let start = Instant::now();
+            tokio::select! {
+                _ = &mut worker => return Err(std::io::Error::other("事件处理任务退出")),
+                result = connect(&client, &credential, &mut cached, &tx, &mut session, intents) => {
+                    if start.elapsed() >= Duration::from_secs(120) {
+                        delay = 1;
+                    }
+                    if let Err(e) = result {
+                        warn!("网关断开: {e}，{delay} 秒后重试");
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(delay)).await;
+            delay = (delay * 2).min(60);
+        }
+    }
+}
 
 #[derive(Default)]
 struct Session {
@@ -32,41 +107,6 @@ impl Session {
 
     fn heartbeat(&self) -> Value {
         json!({"op":1,"d":self.seq})
-    }
-}
-
-/// 使用应用凭据连接 QQ 生产网关，intents 为订阅事件位掩码。
-/// 断线时自动重试。取消此 future 即停止接收和分发事件。
-pub async fn run_websocket(app: QQBot, intents: u64) -> std::io::Result<()> {
-    let credential = app.credential.clone();
-    if credential.app_id.trim().is_empty() || credential.secret.trim().is_empty() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "缺少 QQ 应用凭据",
-        ));
-    }
-    let mut cached = None;
-    let client = reqwest::Client::new();
-    let (tx, mut rx) = mpsc::channel::<DispatchPayload>(128);
-    let worker = async move {
-        while let Some(event) = rx.recv().await {
-            app.webhook_handler(WebhookPayload::Dispatch(event)).await;
-        }
-    };
-    tokio::pin!(worker);
-    let mut session = Session::default();
-    let mut delay = 1u64;
-    loop {
-        let start = Instant::now();
-        tokio::select! {
-            _=&mut worker=>return Err(std::io::Error::other("事件处理任务退出")),
-            result=connect(&client,&credential,&mut cached,&tx,&mut session,intents)=>{
-                if start.elapsed()>=Duration::from_secs(120){delay=1;}
-                if let Err(e)=result {warn!("网关断开: {e}，{delay} 秒后重试");}
-            }
-        }
-        tokio::time::sleep(Duration::from_secs(delay)).await;
-        delay = (delay * 2).min(60);
     }
 }
 
@@ -217,89 +257,4 @@ async fn serve<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use tokio_tungstenite::{tungstenite::protocol::Role, WebSocketStream};
-
-    async fn simulate(
-        session: &mut Session,
-        ms: u64,
-        frames: Vec<Value>,
-    ) -> (Vec<Value>, String, Option<DispatchPayload>) {
-        let (a, b) = tokio::io::duplex(8192);
-        let client = WebSocketStream::from_raw_socket(a, Role::Client, None).await;
-        let mut server = WebSocketStream::from_raw_socket(b, Role::Server, None).await;
-        let (tx, mut rx) = mpsc::channel(1);
-        for frame in std::iter::once(json!({"op":10,"d":{"heartbeat_interval":ms}})).chain(frames) {
-            server.send(Message::Text(frame.to_string())).await.unwrap();
-        }
-        let err = timeout(
-            Duration::from_secs(2),
-            serve(client, "test", &tx, session, 1),
-        )
-        .await
-        .unwrap()
-        .unwrap_err();
-        let mut sent = vec![];
-        while let Some(Ok(frame)) = server.next().await {
-            sent.push(serde_json::from_slice(&frame.into_data()).unwrap());
-        }
-        (sent, err.to_string(), rx.try_recv().ok())
-    }
-
-    #[tokio::test]
-    async fn resume_then_invalid_session() {
-        let mut s = Session::default();
-        let (sent, _, _) = simulate(
-            &mut s,
-            30000,
-            vec![
-                json!({"op":0,"t":"READY","s":42,"d":{"session_id":"abc"}}),
-                json!({"op":11}),
-                json!({"op":1}),
-                json!({"op":7}),
-            ],
-        )
-        .await;
-        assert_eq!(sent[0]["op"], 2);
-        assert_eq!(sent[1], json!({"op":1,"d":42}));
-        let (sent, _, _) = simulate(&mut s, 30000, vec![json!({"op":9})]).await;
-        assert_eq!(
-            sent[0],
-            json!({"op":6,"d":{"token":"QQBot test","session_id":"abc","seq":42}})
-        );
-        assert_eq!(s.auth("test", 1)["op"], 2);
-    }
-
-    #[tokio::test]
-    async fn dispatch_updates_sequence() {
-        let mut s = Session::default();
-        let (sent,_,event)=simulate(&mut s,30000,vec![
-            json!({"op":0,"t":"READY","s":1,"d":{"session_id":"abc"}}),
-            json!({"op":0,"id":"event","t":"FRIEND_ADD","s":2,"d":{"timestamp":123,"openid":"user"}}),
-            json!({"op":1}),json!({"op":7})
-        ]).await;
-        assert_eq!(sent[0]["d"]["intents"], 1);
-        assert_eq!(event.unwrap().id.as_deref(), Some("event"));
-        assert_eq!(sent[1]["d"], 2);
-    }
-
-    #[tokio::test]
-    async fn missed_ack() {
-        let (sent, err, _) = simulate(
-            &mut Session::default(),
-            20,
-            vec![json!({"op":0,"t":"READY","s":5,"d":{"session_id":"abc"}})],
-        )
-        .await;
-        assert_eq!(sent[1]["d"], 5);
-        assert_eq!(err, "心跳未确认");
-    }
-
-    #[tokio::test]
-    async fn reject_zero_interval() {
-        let (sent, err, _) = simulate(&mut Session::default(), 0, vec![]).await;
-        assert!(sent.is_empty());
-        assert_eq!(err, "无效心跳间隔");
-    }
-}
+mod tests;

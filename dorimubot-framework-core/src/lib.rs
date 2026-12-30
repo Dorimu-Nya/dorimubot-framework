@@ -7,10 +7,12 @@ mod event_handler;
 mod event_registry;
 pub mod events;
 mod registering;
-#[cfg(feature = "websocket")]
-pub mod websocket;
+pub mod serve_adapter;
 
 pub use app::{QQApiClient, QQBot};
-pub use config::{CredentialConfig, ListeningConfig, QQBotConfig};
+pub use config::{CredentialConfig, QQBotConfig};
 pub use event_handler::EventHandler;
 pub use qqbot_rust_sdk;
+pub use serve_adapter::{
+    DispatchHandleFn, DispatchHandleFuture, ListeningConfig, ServeAdapter, SubscribingConfig,
+};

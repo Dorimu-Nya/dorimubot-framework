@@ -1,0 +1,17 @@
+[package]
+name = "dorimubot-tungstenite"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "dorimubot机器人开发框架的 WebSocket Tungstenite 启动器"
+
+[dependencies]
+dorimubot-framework-core.workspace = true
+futures-util = "0.3"
+reqwest = { version = "0.12", features = ["json"] }
+serde_json.workspace = true
+tokio.workspace = true
+tokio-tungstenite = { version = "0.24", features = ["native-tls"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -1,7 +1,7 @@
 use dorimubot_framework::{
     dorimubot_commands::{command, Command, CommandPlugin, ReplyingMessage},
-    dorimubot_framework_core::{CredentialConfig, QQBot, QQBotConfig},
-    run_dorimubot,
+    dorimubot_framework_core::{CredentialConfig, ListeningConfig, QQBot, QQBotConfig},
+    run_dorimubot_webhook,
 };
 use qqbot_rust_sdk::openapi::apis::message::models::{
     action::Action, action_type::ActionType, keyboard::Keyboard, keyboard_button::KeyboardButton,
@@ -81,17 +81,17 @@ async fn main() -> std::io::Result<()> {
         })
         .with_command("/greeting", GreetingCommand { calls: 0 });
 
-    let config = QQBotConfig::new()
-        .credential(CredentialConfig {
-            app_id: "".to_string(),
-            secret: "".to_string(),
-        })
+    let config = QQBotConfig::new().credential(CredentialConfig {
+        app_id: "".to_string(),
+        secret: "".to_string(),
+    });
+    let listening = ListeningConfig::new()
         .bind_addr("0.0.0.0:3000")
         .webhook_path("/webhook");
 
     let app = QQBot::new(config);
     command_plugin.register(&app);
-    run_dorimubot(app).await
+    run_dorimubot_webhook(app, listening).await
 }
 
 #[command("/ping")]
